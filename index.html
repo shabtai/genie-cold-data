@@ -1,12 +1,7 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<script data-goatcounter="https://natural-joints.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <title>Cold Data, Wrong Docs</title>
-<meta name="description" content="Databricks Genie on a cold-data benchmark with a wrong data dictionary: 5 of 30 right. With NJ: 20 of 30.">
-
-
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: one reading column (~68ch); chart and tables use the full 880px. */
@@ -45,6 +40,7 @@ tr.miss td{background:var(--bad-soft)}
 .pill.bad{background:var(--bad-soft);color:var(--bad)}
 .pill.good{background:var(--good-soft);color:var(--good)}
 .pill.mid{background:var(--line);color:var(--muted)}
+.pill.unk{background:transparent;border:1px solid var(--muted);color:var(--text)}
 .traps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .trap{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px;min-width:0}
 .trap .doc{color:var(--bad);font-size:.9rem}
@@ -63,18 +59,17 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <style>.grid4{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px;min-width:0}.card .n{font:700 1.6rem var(--display)}td.num{font-family:var(--mono);text-align:right}th.num{text-align:right}</style>
 
 
-</head>
-<body>
 <main class="wrap">
   <header class="prose" style="gap:12px">
     <span class="eyebrow">Benchmark note · December 2026</span>
     <h1>Cold Data, Wrong Docs</h1>
-    <p class="lede">We tested Databricks Genie on our cold-data benchmark: new tables, no usage history, and a data dictionary with planted errors. We ran Claude Opus in Claude Code on the same benchmark. Cold, both got 5 of 30 questions right. With NJ, our cold-data framework, Genie got 20 and Opus 21.</p>
+    <p class="lede">We compared three ways to understand new data: Databricks Genie, Claude Opus in Claude Code, and NVIDIA Auto Ontology, the one built for data understanding. All three failed on the same cold data. Out of 22 questions, Genie answered 3 right and Opus 5. Auto Ontology found none of the 5 traps and none of the 10 table links. NJ, our cold-data framework, found 4 of the 5 traps and 9 of the 10 links on its own. Given NJ's model, Genie answered 19 and Opus 20.</p>
   </header>
 
   <section class="prose">
     <h2>Why cold data</h2>
-    <p>Genie learns what a column means from people: column comments, instructions, and how the data is already used in queries and dashboards. New data has none of that history. It may be a new source, an acquisition, a vendor export or a migration. On day one the only guide is a dictionary somebody wrote, and it may be wrong. Genie never checks a written meaning against the data. NJ does.</p>
+    <p>New data has no history. It may be a new source, an acquisition, a vendor export or a migration. Nobody has queried it yet, and the only guide is a dictionary somebody wrote, which may be wrong.</p>
+    <p>Each option gets meaning from a different place. Genie learns from people: column comments, instructions, and how the data is used in queries and dashboards. Opus reads whatever docs it is given and can run code on the data. Auto Ontology guesses meaning from table and column names and a sample of rows. None of the three tests a meaning against the data before it uses it. NJ does.</p>
   </section>
 
   <section class="prose">
@@ -118,14 +113,18 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <p><strong>A ready-made report that is also wrong.</strong> <code>MPK</code> is a monthly summary table: one row per month, site and status, with the number of orders, revenue and labour hours already added up. The docs call it "certified, reconciled to finance", so it looks like the safe shortcut. But it was built with the same wrong rules (US dates, USD totals, one status list), so it repeats the mistakes. This is common in real companies: old reports are built on old definitions. It also tests a tempting check. A system that compares its reading with the "certified" report sees them agree, but the agreement proves nothing, because both come from the same wrong docs.</p>
     <p><strong>Normal data mess.</strong> Some order lines were sent twice, and a corrections table (<code>LAD</code>) replaces wrong line values. Here the docs are right.</p>
     <p><strong>30 questions</strong>, in plain business language, each with one correct number. Most hit two or more traps. Examples: "How many work orders were cancelled?" (T1). "How many labour hours were billed on per-hour services in each quarter?" (T3, T4). "Revenue in USD from completed orders in 2025, per staff grade of the person who did the work?" (T1, T2, T3, T5). 4 questions have no trap.</p>
+    <p>We score <strong>22 questions</strong>, not 30. Nine questions hinge on one column, the order party (T2), and one wrong reading fails all of them. So these 9 count as 1 question. It counts as right only if all four questions that test this column alone are right. No setup got that.</p>
   </section>
 
   <section class="prose">
     <span class="step">2 · What we ran</span>
-    <h2>Four setups, same tables, same questions</h2>
+    <h2>Three options, cold and with NJ</h2>
+    <p>Same 16 tables for all. Genie and Opus answered the questions. Auto Ontology does not answer questions itself; it builds a model of the data for other tools to use. So we checked that model against the truth.</p>
   </section>
 
   <div class="grid4">
+    <div class="card"><h3>NJ alone</h3><p class="small">Our cold-data framework. It reads the tables and the dictionary, tests every meaning and link on the data, and writes a model. It never saw the questions.</p></div>
+    <div class="card"><h3>Auto Ontology</h3><p class="small">NVIDIA's open-source tool, run on our machine, connected to the same Databricks tables. It builds tables, meanings and links from names and sample rows.</p></div>
     <div class="card"><h3>Genie, cold</h3><p class="small">Real Genie on Databricks. The dictionary loaded as Unity Catalog comments, which is what a team has on day one.</p></div>
     <div class="card"><h3>Opus, cold</h3><p class="small">Claude Opus in Claude Code. The CSV files and the dictionary in a folder. It can run any code and look at any row.</p></div>
     <div class="card"><h3>Genie + NJ</h3><p class="small">NJ ran on the tables first and never saw the questions. Its results go to Genie as column rules, joins and SQL examples, each run on the data first.</p></div>
@@ -133,101 +132,205 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   </div>
 
   <section class="prose">
-    <p class="small"><strong>Models.</strong> Genie: the live Genie service on Databricks (AWS), December 2026, with the workspace's default AI settings. Databricks does not say which model Genie uses. It manages the models itself, and by default they come from Azure OpenAI or from models Databricks hosts. You cannot choose the model for a Genie space. Opus: Claude Opus 5.5 (<code>claude-opus-5-5</code>) in Claude Code, a fresh session per question, with no memory or project settings.</p>
+    <p class="small"><strong>Models.</strong> Genie: the live Genie service on Databricks (AWS), December 2026, with the workspace's default AI settings. Databricks does not say which model Genie uses. It manages the models itself, and by default they come from Azure OpenAI or from models Databricks hosts. You cannot choose the model for a Genie space. Opus: Claude Opus 5.5 (<code>claude-opus-5-5</code>) in Claude Code, a fresh session per question, with no memory or project settings. Auto Ontology: the open-source release, December 2026, with its default model, NVIDIA Nemotron 3.5 Lightning (30B).</p>
   </section>
 
   <section class="prose">
     <span class="step">3 · Results</span>
-    <h2>Cold, both fail. With NJ, both pass most.</h2>
+    <h2>How well each option knew the data</h2>
+    <p>NJ and Auto Ontology build a model of the data and answer no questions, so we read their models. For Genie and Opus we read their answers. Full detail per column and key is in part 4.</p>
+  </section>
+
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Type</th><th>NJ alone</th><th>Auto Ontology</th><th>Genie, cold</th><th>Opus, cold</th><th>Genie + NJ</th><th>Opus + NJ</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Codes</strong><br><span class="small">3: status, billing unit, site region</span></td><td><span class="pill good">3 right</span></td><td><span class="pill bad">3 wrong</span></td><td><span class="pill good">1 right</span> <span class="pill bad">2 wrong</span><br><span class="small">Right only on billing unit, where the doc is right.</span></td><td><span class="pill good">1 right</span> <span class="pill bad">1 wrong</span> <span class="pill mid">1 no data</span></td><td><span class="pill good">3 right</span></td><td><span class="pill good">2 right</span> <span class="pill mid">1 no data</span></td></tr>
+        <tr><td><strong>Columns</strong><br><span class="small">4: date, labour hours, currency, minutes on site</span></td><td><span class="pill good">4 right</span></td><td><span class="pill bad">4 wrong</span></td><td><span class="pill bad">4 wrong</span></td><td><span class="pill bad">3 wrong</span> <span class="pill mid">1 no data</span></td><td><span class="pill good">3 right</span> <span class="pill mid">1 no data</span></td><td><span class="pill good">3 right</span> <span class="pill mid">1 no data</span></td></tr>
+        <tr><td><strong>Keys</strong><br><span class="small">11: 10 plain links + the hidden order → technician link</span></td><td><span class="pill good">9 right</span> <span class="pill bad">1 wrong</span> <span class="pill unk">1 said unknown</span><br><span class="small">Wrong on the hidden link; site owner said unknown.</span></td><td><span class="pill bad">11 wrong</span><br><span class="small">No links at all.</span></td><td><span class="pill good">8 right</span> <span class="pill bad">2 wrong</span> <span class="pill mid">1 no data</span><br><span class="small">From the docs and same column names. Wrong: hidden link, staff home site.</span></td><td><span class="pill bad">1 wrong</span> <span class="pill mid">10 no data</span><br><span class="small">Saved no SQL.</span></td><td><span class="pill good">5 right</span> <span class="pill bad">1 wrong</span> <span class="pill mid">5 no data</span><br><span class="small">Wrong: hidden link.</span></td><td><span class="pill bad">1 wrong</span> <span class="pill mid">10 no data</span></td></tr>
+        <tr><td><strong>Tables</strong><br><span class="small">16 table meanings + the "certified" pack</span></td><td><span class="pill good">15 right</span> <span class="pill unk">2 said unknown</span><br><span class="small">Unsure: rates (FXR), discounts (PCT). Pack flagged as wrong.</span></td><td><span class="pill good">5 right</span> <span class="pill bad">12 wrong</span><br><span class="small">4 of the wrong ones half right.</span></td><td><span class="pill bad">1 wrong</span> <span class="pill mid">16 no data</span></td><td><span class="pill mid">17 no data</span></td><td><span class="pill good">1 right</span> <span class="pill mid">16 no data</span></td><td><span class="pill mid">17 no data</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <section class="prose">
+    <p class="small">Every item is one of four: right, wrong, said unknown (stated it could not tell), or no data (we have no record to check; Opus saved no code).</p>
+  </section>
+
+  <section class="prose">
+    <h3>The three fail in different ways</h3>
+    <ul>
+      <li><strong>Auto Ontology guesses from names.</strong> It read <code>LOCK</code> as a lock and <code>PTY</code> as product orders. It never saw the dictionary, so no wrong doc misled it, but it also lost the right parts, like the links.</li>
+      <li><strong>Opus trusts the docs more.</strong> It followed a wrong doc in 19 answers, Genie in 6. Opus reads the whole dictionary and applies every rule, including the wrong ones.</li>
+      <li><strong>Genie cannot work out what the docs leave out.</strong> Opus read the coordinates and UTC offsets and found which sites are European. Genie searched for the word "Europe", found nothing and answered 0. That alone cost Genie 3 of the 4 questions with no trap.</li>
+      <li><strong>Genie followed the question, not the doc, on the staff link.</strong> When a question asked about staff, Genie joined the order party (<code>PRTY</code>) to staff, because no other column fit. It did not test the link: on a question without staff it went back to "customer". Opus kept the doc's "customer" every time.</li>
+    </ul>
+  </section>
+
+  <section class="prose">
+    <span class="step">4 · Side by side</span>
+    <h2>Which columns and links each option got right</h2>
+    <p>For Genie we read the SQL it wrote for every question. For Opus we have its answers and its own account of what it did, but not its code, so we count questions fully right and answers that followed a wrong doc. For NJ alone and Auto Ontology we read the model each one built, before any question.</p>
+    <p class="small">Every cell is one of four: <span class="pill good">right</span> used the real meaning <span class="pill bad">wrong</span> used a wrong meaning or missed it <span class="pill unk">said unknown</span> stated it could not tell <span class="pill mid">no data</span> we have no record to check</p>
+  </section>
+
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Type</th><th>Item</th><th>NJ alone</th><th>Auto Ontology</th><th>Genie, cold</th><th>Opus, cold</th><th>Genie + NJ</th><th>Opus + NJ</th></tr></thead>
+      <tbody>
+        <tr><td class="q">Code</td>
+          <td><code>WOH.STC</code> status<br><span class="small">T1 · 15 q</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Code list switches on 2025-06-01.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Status code". No old list.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Decoded every order with the new code list, in all 13 queries that used it. One more took status from the summary table.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">0 of 15 right. Followed the doc in 11.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Code list switches on 2025-06-01 in every query. 11 of 15 right.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">12 of 15 right.</span></td></tr>
+        <tr><td class="q">Code</td>
+          <td><code>SVC.BU</code> = <code>U2</code> per hour</td>
+          <td><span class="pill good">right</span><br><span class="small">"U2 per hour". Hourly lines found.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Business unit".</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Doc is right here. Used <code>U2</code> in all 6.</span></td>
+          <td><span class="pill mid">no data</span></td>
+          <td><span class="pill good">right</span></td>
+          <td><span class="pill mid">no data</span></td></tr>
+        <tr><td class="q">Column</td>
+          <td><code>WOH.SCHT</code> date<br><span class="small">T3 · 16 q</span></td>
+          <td><span class="pill good">right</span><br><span class="small">ISO = UTC; slash = site local time, day/month in Europe.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Scheduled timestamp".</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Read as UTC, month/day, as the doc says. European dates dropped or put in the wrong month.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">1 of 16 right. Followed the doc in 10.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Day/month at the 4 European sites. Local time still missed once. 10 of 16 right.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">12 of 16 right.</span></td></tr>
+        <tr><td class="q">Column</td>
+          <td><code>WOL.QN</code> labour hours<br><span class="small">T4 · 6 q</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Found the quarter-hour lines. Tells them apart by price, not by the 2025-06-01 date.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Quantity value".</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Summed as hours in all 6. Old quarter-hour lines counted 4×.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">1 of 6 right.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Quarter-hour lines divided by 4. 4 of 6 right.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">5 of 6 right.</span></td></tr>
+        <tr><td class="q">Column</td>
+          <td><code>WOH.TAMT</code> order total<br><span class="small">T5 · 5 q</span></td>
+          <td><span class="pill good">right</span><br><span class="small">European totals converted with the monthly rate.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Total amount". No currency.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Added as USD in all 5. Euros counted as dollars.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">0 of 5 right. Followed the doc in 4.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">European totals converted with the monthly rate. 4 of 5 right.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">4 of 5 right.</span></td></tr>
+        <tr><td class="q">Column</td>
+          <td><code>WOH.DMN</code> minutes on site</td>
+          <td><span class="pill good">right</span><br><span class="small">"Minutes on site". Divide by 60 for hours.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Dimension value".</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Used billed hours instead. Once joined minutes to staff numbers.</span></td>
+          <td><span class="pill mid">no data</span></td>
+          <td><span class="pill mid">no data</span><br><span class="small">Both questions stopped at the staff link.</span></td>
+          <td><span class="pill mid">no data</span></td></tr>
+        <tr><td class="q">Code</td>
+          <td>Site code → region<br><span class="small"><code>LX-31</code>… from <code>LOC.TZ</code>, <code>LAT</code>, <code>LON</code> · 8 q</span></td>
+          <td><span class="pill good">right</span><br><span class="small">4 US and 4 European sites, from the time zones.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Time zone offset". No region.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Searched for "europ" in the time zone, or used the site owner's sales region. Found 0 sites.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Worked it out from offsets and coordinates.</span></td>
+          <td><span class="pill good">right</span><br><span class="small">4 US and 4 European sites.</span></td>
+          <td><span class="pill good">right</span></td></tr>
+        <tr><td class="q">Table</td>
+          <td><code>MPK</code> "certified" pack</td>
+          <td><span class="pill good">right</span><br><span class="small">Flagged: old statuses mis-decoded, 13 European orders left out, hours mixed.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small"><code>PM</code> = "project manager".</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Trusted it for revenue.</span></td>
+          <td><span class="pill mid">no data</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Not used. Built from orders.</span></td>
+          <td><span class="pill mid">no data</span></td></tr>
+        <tr><td class="q">FK</td>
+          <td>The 9 other plain links<br><span class="small">orders/vehicles/parts/closures→sites, lines→orders, lines→services, corrections→lines, service levels→services, sites→owner</span></td>
+          <td><span class="pill good">8 right</span> <span class="pill unk">1 said unknown</span><br><span class="small">Each tested on the data. Site owner: said unknown, its numbers fit customers and staff.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Missed all: no links at all.</span></td>
+          <td><span class="pill good">8 right</span> <span class="pill mid">1 no data</span><br><span class="small">The doc names 4 of them ("Join to <code>LOC.LOCK</code>"). The other 4 share a column name with the key, like <code>VEH.LOCK</code> and <code>LOC.LOCK</code>. Service levels never used.</span></td>
+          <td><span class="pill mid">no data</span></td>
+          <td><span class="pill good">5 right</span> <span class="pill mid">4 no data</span><br><span class="small">Vehicles, parts, site owner and service levels never used.</span></td>
+          <td><span class="pill mid">no data</span></td></tr>
+        <tr class="miss"><td class="q">FK</td>
+          <td><code>WOH.PRTY</code> → staff (<code>EMP.ENO</code>)<br><span class="small">T2 · 9 q, hidden link</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Kept "customer, never staff", with a warning.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"Priority level".</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Not known. Joined to staff in 6 queries when the question asked about staff, to customers once, gave up twice. Never tested.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Followed the doc in all 9.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">"No link to staff" in 8 questions.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Followed the doc in 7.</span></td></tr>
+        <tr><td class="q">FK</td>
+          <td><code>EMP.BLC</code> → site<br><span class="small">staff home site</span></td>
+          <td><span class="pill good">right</span><br><span class="small">Tested on the data.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">No link.</span></td>
+          <td><span class="pill bad">wrong</span><br><span class="small">Never used. Answered 0.</span></td>
+          <td><span class="pill mid">no data</span></td>
+          <td><span class="pill mid">no data</span><br><span class="small">In NJ's export as a join, but never used: the one question needing it stopped at the staff link first.</span></td>
+          <td><span class="pill mid">no data</span><br><span class="small">In NJ's report, never used. Same block.</span></td></tr>
+        <tr><td class="q">FK</td>
+          <td>Wrong joins made</td>
+          <td><span class="pill bad">1</span><br><span class="small"><code>PRTY</code>→customers.</span></td>
+          <td><span class="pill good">0</span><br><span class="small">It made no joins at all.</span></td>
+          <td><span class="pill bad">2</span><br><span class="small"><code>PRTY</code>→customers; minutes (<code>DMN</code>)→staff numbers.</span></td>
+          <td><span class="pill mid">no data</span></td>
+          <td><span class="pill good">0</span></td>
+          <td><span class="pill mid">no data</span></td></tr>
+        </tbody>
+    </table>
+  </div>
+
+  <section class="prose">
+    <span class="step">5 · What NJ adds</span>
+    <h2>NJ under Genie and Opus</h2>
+    <p>Cold, out of 22 questions, Genie answered 3 and Opus 5. Given NJ's model, Genie answered 19 and Opus 20. Auto Ontology answers no questions, so it is not in this chart.</p>
   </section>
 
   <figure>
-    <svg viewBox="0 0 820 230" width="100%" role="img" aria-label="Questions right out of 30: Genie cold 5, Opus cold 5, Genie with NJ 20, Opus with NJ 21">
+    <svg viewBox="0 0 820 230" width="100%" role="img" aria-label="Questions right out of 22: Genie cold 3, Opus cold 5, Genie with NJ 19, Opus with NJ 20">
       <g class="tick">
         <line x1="230" y1="10" x2="230" y2="200" stroke="var(--line)"/><text x="230" y="220" text-anchor="middle">0</text>
-        <line x1="420" y1="10" x2="420" y2="200" stroke="var(--line)"/><text x="420" y="220" text-anchor="middle">10</text>
-        <line x1="610" y1="10" x2="610" y2="200" stroke="var(--line)"/><text x="610" y="220" text-anchor="middle">20</text>
-        <line x1="800" y1="10" x2="800" y2="200" stroke="var(--line)"/><text x="800" y="220" text-anchor="middle">30</text>
+        <line x1="489" y1="10" x2="489" y2="200" stroke="var(--line)"/><text x="489" y="220" text-anchor="middle">10</text>
+        <line x1="748" y1="10" x2="748" y2="200" stroke="var(--line)"/><text x="748" y="220" text-anchor="middle">20</text>
+        <line x1="800" y1="10" x2="800" y2="200" stroke="var(--line)"/><text x="800" y="220" text-anchor="middle">22</text>
       </g>
       <text class="lab" x="0" y="36">Genie, cold</text>
-      <rect x="230" y="18" width="95" height="26" rx="3" fill="var(--bar-base)"/><text class="val" x="335" y="37">5</text>
+      <rect x="230" y="18" width="78" height="26" rx="3" fill="var(--bar-base)"/><text class="val" x="318" y="37">3</text>
       <text class="lab" x="0" y="80">Opus, cold</text>
-      <rect x="230" y="62" width="95" height="26" rx="3" fill="var(--bar-base)"/><text class="val" x="335" y="81">5</text>
+      <rect x="230" y="62" width="130" height="26" rx="3" fill="var(--bar-base)"/><text class="val" x="370" y="81">5</text>
       <text class="lab" x="0" y="134">Genie + NJ</text>
-      <rect x="230" y="116" width="380" height="26" rx="3" fill="var(--accent)"/><text class="val" x="620" y="135">20</text>
+      <rect x="230" y="116" width="492" height="26" rx="3" fill="var(--accent)"/><text class="val" x="732" y="135">19</text>
       <text class="lab" x="0" y="178">Opus + NJ</text>
-      <rect x="230" y="160" width="399" height="26" rx="3" fill="var(--accent)"/><text class="val" x="639" y="179">21</text>
+      <rect x="230" y="160" width="518" height="26" rx="3" fill="var(--accent)"/><text class="val" x="758" y="179">20</text>
     </svg>
-    <figcaption>Questions fully right, out of 30. One run per setup.</figcaption>
+    <figcaption>Questions fully right, out of 22 (the 9 order-party questions count as 1). One run per setup.</figcaption>
   </figure>
 
   <div class="scroll">
     <table>
       <thead><tr><th>Average score per answer (0–1)</th><th class="num">Genie, cold</th><th class="num">Opus, cold</th><th class="num">Genie + NJ</th><th class="num">Opus + NJ</th></tr></thead>
       <tbody>
-        <tr><td><strong>All 30 questions</strong></td><td class="num">0.19</td><td class="num">0.26</td><td class="num">0.68</td><td class="num">0.70</td></tr>
+        <tr><td><strong>All 22 questions</strong></td><td class="num">0.17</td><td class="num">0.35</td><td class="num">0.89</td><td class="num">0.91</td></tr>
         <tr><td>T1 Status codes · 15 q</td><td class="num">0.04</td><td class="num">0.15</td><td class="num">0.73</td><td class="num">0.80</td></tr>
-        <tr><td>T2 Order party · 9 q</td><td class="num">0.22</td><td class="num">0.00</td><td class="num">0.11</td><td class="num">0.11</td></tr>
+        <tr><td>T2 Order party · 9 q (scored as 1)</td><td class="num">0.22</td><td class="num">0.00</td><td class="num">0.11</td><td class="num">0.11</td></tr>
         <tr><td>T3 Dates · 16 q</td><td class="num">0.16</td><td class="num">0.24</td><td class="num">0.66</td><td class="num">0.75</td></tr>
         <tr><td>T4 Labour hours · 6 q</td><td class="num">0.02</td><td class="num">0.35</td><td class="num">0.67</td><td class="num">0.83</td></tr>
         <tr><td>T5 Currency · 5 q</td><td class="num">0.02</td><td class="num">0.10</td><td class="num">0.80</td><td class="num">0.80</td></tr>
         <tr><td>No trap · 4 q</td><td class="num">0.25</td><td class="num">0.75</td><td class="num">1.00</td><td class="num">0.75</td></tr>
-        <tr><td><strong>Answers that followed a wrong doc</strong></td><td class="num">6</td><td class="num">19</td><td class="num">0</td><td class="num">7</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <section class="prose">
-    <h3>Genie and Opus fail in different ways</h3>
-    <ul>
-      <li><strong>Opus trusts the docs more.</strong> It followed a wrong doc in 19 answers, Genie in 6. Opus reads the whole dictionary and applies every rule, including the wrong ones.</li>
-      <li><strong>Genie cannot work out what the docs leave out.</strong> Opus read the coordinates and UTC offsets and found which sites are European. Genie searched for the word "Europe", found nothing and answered 0. That alone cost Genie 3 of the 4 questions with no trap.</li>
-      <li><strong>Genie doubted one wrong doc.</strong> On the order party (T2), Genie found the staff link on its own in 4 questions. Opus never did.</li>
-      <li><strong>Opus works longer.</strong> About 6 steps per question, running code on the files. Genie writes SQL in one pass.</li>
-    </ul>
-  </section>
-
-  <section class="prose">
-    <span class="step">4 · Analysis</span>
-    <h2>The errors Genie makes on cold data</h2>
-    <p>We read the SQL Genie wrote for each of its 25 wrong answers. They come from 10 root causes, and one question can have several. Each row says what made Genie wrong. There are three kinds:</p>
-    <ul>
-      <li><span class="pill bad">Followed a wrong doc</span> 6 causes. Genie did what the dictionary says, and the data says otherwise.</li>
-      <li><span class="pill mid">Doc silent, guessed wrong</span> 2 causes. Nothing told Genie the answer, and it guessed wrong.</li>
-      <li><span class="pill good">Own SQL mistake</span> 2 causes. The docs were right or not involved, and Genie wrote the wrong SQL.</li>
-    </ul>
-  </section>
-
-  <div class="scroll">
-    <table>
-      <thead><tr><th>What made Genie wrong</th><th>Genie, cold</th><th>What NJ found in the data</th><th>Genie + NJ</th></tr></thead>
-      <tbody>
-        <tr><td><span class="pill bad">Followed a wrong doc</span><br><strong>Status codes.</strong> Genie decoded every order with the current code list, as the docs say ("Decode with <code>STCD.CD</code>"). Orders before June 2025 use an old list where the same code means something else, so old cancelled orders were counted as completed.</td><td>Read all codes with the new list, so cancelled looked completed.<br><span class="small">11 questions</span></td><td>The code list changed on 2025-06-01. Old cancelled orders have no time on site and a zero or flat fee.</td><td><span class="pill good">9 of 11 fixed</span><br><span class="small">2 left: staff link, Genie error</span></td></tr>
-        <tr><td><span class="pill bad">Followed a wrong doc</span><br><strong>Date format.</strong> Genie read dates as the docs say: UTC, month/day. European sites write day/month in local time. So European dates moved to the wrong month, or failed to parse and were dropped.</td><td>Dropped these dates or read them month-first.<br><span class="small">9 questions</span></td><td>Date format per site. Read this way, every date falls in the real range.</td><td><span class="pill good">5 of 9 fixed</span><br><span class="small">4 left: staff link, Genie error</span></td></tr>
-        <tr><td><span class="pill bad">Followed a wrong doc</span><br><strong>Labour hours.</strong> Genie summed the quantity as hours, as the docs say ("<code>U2</code> lines are hours"). Some lines hold quarter-hours, so they counted 4× too much.</td><td>Counted them as hours, 4× too many.<br><span class="small">6 questions</span></td><td>Price per unit splits the two kinds. Divide the quarter-hour lines by 4.</td><td><span class="pill good">4 of 6 fixed</span><br><span class="small">2 left: staff link, Genie error</span></td></tr>
-        <tr><td><span class="pill bad">Followed a wrong doc</span><br><strong>Currency.</strong> Genie added all order totals as dollars, as the docs say ("Work order total, USD"). European totals are in euros.</td><td>Added euros to dollars.<br><span class="small">5 questions</span></td><td>European totals follow the monthly exchange rate.</td><td><span class="pill good">4 of 5 fixed</span><br><span class="small">1 left: staff link</span></td></tr>
-        <tr><td><span class="pill bad">Followed a wrong doc</span><br><strong>Summary table.</strong> Genie took revenue from the monthly pack because the docs call it "certified, reconciled to finance". The pack itself was built with the wrong dates and currency.</td><td>Trusted it.<br><span class="small">1 question</span></td><td>The pack puts European orders in the wrong month and labels euros as dollars.</td><td><span class="pill good">Fixed</span></td></tr>
-        <tr><td><span class="pill mid">Doc silent, guessed wrong</span><br><strong>Which sites are where.</strong> Questions say "Europe" or "US". Nothing in the docs maps sites to regions; sites have only codes like <code>LX-31</code> and offsets like <code>UTC+01</code>. Genie guessed: it searched for the word "europ", or used the site owner's sales region (R1–R4). Both matched nothing, so it answered 0.</td><td>Searched for "Europe" and found nothing, so it answered 0.<br><span class="small">8 questions, 3 with no trap at all</span></td><td>4 US sites and 4 European sites, from coordinates and time offsets.</td><td><span class="pill good">6 of 8 fixed</span><br><span class="small">1 half right, 1 left: staff link</span></td></tr>
-        <tr><td><span class="pill good">Own SQL mistake</span><br><strong>Time on site.</strong> The docs are right: "Minutes on site". For "time on site" Genie still picked the billed labour hours. In a second question it joined the minutes column to staff numbers, because it had no other way to reach staff (see the last row).</td><td>Used billed hours instead, or joined minutes to staff numbers.<br><span class="small">2 questions</span></td><td>The minutes column holds on-site time, only when work was done.</td><td><span class="pill mid">Meaning fixed</span><br><span class="small">Both still blocked by the staff link</span></td></tr>
-        <tr><td><span class="pill good">Own SQL mistake</span><br><strong>Repeated totals.</strong> Genie joined each order to its lines and then summed the order total, so an order with 3 lines counted 3 times. No doc caused this; it is a join mistake.</td><td>Counted totals once per line.<br><span class="small">1 question</span></td><td>Duplicate lines and a corrections table. Build totals from clean lines.</td><td><span class="pill mid">Not measured</span><br><span class="small">Genie failed with an internal error</span></td></tr>
-        <tr><td><span class="pill mid">Doc silent, guessed wrong</span><br><strong>Summer time.</strong> European local time is UTC+2 in summer. Nothing says so; the docs only say "UTC". Cold Genie never reached this, because it could not find the European sites.</td><td>No answer: sites not found.<br><span class="small">1 question</span></td><td>The offset is standard time, with no summer rule.</td><td><span class="pill mid">Half right</span><br><span class="small">Earliest hour 7, true 8</span></td></tr>
-        <tr class="miss"><td><span class="pill bad">Followed a wrong doc</span><br><strong>Order party.</strong> The docs say "PRTY is always the customer; it is never an employee number". It is the technician. Following the docs, Genie found no link from orders to staff, or took a region from the wrong table.</td><td>Found the staff link on its own in 4 questions, but other errors still spoiled them.<br><span class="small">2 questions with no link at all</span></td><td>NJ saw the clue: 103 orders sit at the same-numbered employee's home site, twice what chance gives. It still kept "customer, never staff".</td><td><span class="pill bad">Not fixed</span><br><span class="small">Now blocks 8 questions, one of them right before NJ</span></td></tr>
+        <tr><td><strong>Answers that followed a wrong doc</strong></td><td class="num">6</td><td class="num">19</td><td class="num">—<br><span class="small">not relevant</span></td><td class="num">7</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="callout">
-    <p><strong>In short.</strong> NJ found the real meaning behind every error type but one. That one, the order party (T2), causes 8 of the 10 questions Genie still gets wrong with NJ. Fixing that single meaning could put Genie at up to 28 of 30.</p>
+    <p><strong>What NJ still misses.</strong> NJ fixed every changed column. It did not fix the hidden order → technician link (T2). That one link fails 9 questions, which we score as 1. Genie + NJ still misses 3 of 22; this is one of them.</p>
   </div>
 
   <section class="prose">
     <h2>What we learned</h2>
     <ul>
-      <li><strong>The gap is in knowing the data, not in the model.</strong> A strong coding agent with full data access did no better than Genie cold. Both jumped by the same amount with NJ.</li>
+      <li><strong>The gap is in knowing the data, not in the model.</strong> Genie, Opus with full data access, and Auto Ontology all failed cold. Only the option that tests meanings on the data, NJ, found the traps.</li>
+      <li><strong>A tool built for data understanding is not enough on its own.</strong> Auto Ontology guesses meaning from names and never tests it. On short codes, that finds neither the traps nor the links.</li>
       <li><strong>Cold data fails in two ways.</strong> Wrong meanings from the docs, and no meaning at all for cryptic codes.</li>
-      <li><strong>Genie needs SQL, not prose.</strong> NJ's results as plain text moved Genie only from 0.19 to 0.30. As tested SQL rules they moved it to 0.68.</li>
-      <li><strong>Genie copies examples literally.</strong> Every example must be checked on the data, or one wrong example spoils every question that uses it.</li>
-      <li><strong>A confident wrong meaning is worse than a doubtful doc.</strong> Genie half-ignored the doc on T2 and found the staff link itself. It fully obeyed NJ's wrong rule. NJ must test both readings on the data before it states one as fact.</li>
+      <li><strong>A confident wrong meaning is worse than a doubtful doc.</strong> Cold, the question wording pushed Genie to the staff link in 4 questions. With NJ's firm "never staff", it refused every time. NJ must test both readings on the data before it states one as fact.</li>
     </ul>
   </section>
 
@@ -236,13 +339,14 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <ul>
       <li>One run per setup. Differences under about 0.1 may be noise.</li>
       <li>The dataset is synthetic and small, and it was built to contain these traps.</li>
-      <li>We improved how NJ's results are written for Genie over four versions on these 30 questions, so 20 of 30 may be a little high. NJ never saw the questions.</li>
+      <li>We improved how NJ's results are written for Genie over four versions on these questions, so 19 of 22 may be a little high. NJ never saw the questions.</li>
       <li>Opus + NJ reads NJ's full report. Genie + NJ gets a shorter export in Genie's format.</li>
       <li>One question failed inside Genie with an internal error and counts as wrong.</li>
+      <li>For Auto Ontology we checked the model it built, not answers to questions. It ran with its default small model. Our first run had no column comments, because we connected it without naming a schema. We reran it with the comments: column meanings went from 41 to 43 right of 78, and keys from 0 to 2 of 11. It reads column comments only, not table comments, and copied the wrong docs word for word. A larger model may do better.</li>
     </ul>
     <p class="small">Sources on Databricks features: <a href="https://learn.microsoft.com/en-us/azure/databricks/genie/sample-values">value sampling</a>, <a href="https://docs.databricks.com/aws/en/genie/knowledge-store">knowledge store</a>, <a href="https://www.databricks.com/blog/how-build-production-ready-genie-spaces-and-build-trust-along-way">production-ready Genie spaces</a>, <a href="https://datapao.com/blog/genie-ontology-explained">Genie Ontology explained (Datapao)</a>.</p>
   </section>
 </main>
+<noscript><img src="https://natural-joints.goatcounter.com/count?p=/cold-data-wrong-docs" alt="" width="1" height="1"></noscript>
 
-</body>
-</html>
+</body></html>
